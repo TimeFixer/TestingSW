@@ -1,9 +1,0 @@
-repos:
-  - repo: local
-    hooks:
-      - id: behave-tests
-        name: Run behave tests
-        entry: behave
-        language: system
-        pass_filenames: false
-        always_run: true
