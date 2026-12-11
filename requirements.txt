@@ -1,0 +1,5 @@
+streamlit
+requests
+rank-bm25
+pandas
+dotenv

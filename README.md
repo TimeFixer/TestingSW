@@ -1,87 +1,64 @@
-# Лабораторная работа №2: интеграционное тестирование сервисов (PostgreSQL + Kafka + Testcontainers)
+# Лабораторная работа №4: RAG-ассистент по материалам курса
 
-## Цель
-На практике понять суть тестирования корректности взаимодействия отдельных сервисов, познакомиться с фреймворком Testcontainers, фабриками через `factory-boy` и техникой изолированных окружений с Apache Kafka и PostgreSQL.
+Цель — разработать RAG-ассистент по материалам первых трёх лабораторных работ и проверить его через веб-интерфейс, определив, где возникает ошибка: при поиске или при формировании ответа.
 
-## Архитектура
-Реализовано два микросервиса:
+## Структура
+- `data/chunks.json` — фрагменты материалов с ссылками на источники (по 3+ на каждую лабу)
+- `data/questions.json` — 10 тестовых вопросов с эталонными ответами (минимум 3 на лабу, 2 многфрагментных)
+- `rag.py` — BM25-поиск, генерация через GigaChat, метрики Context Recall / Faithfulness, LLM-as-a-judge
+- `evaluate.py` — прогон набора при top_k=1 и top_k=3, результаты в `results/`
+- `app.py` — Streamlit веб-интерфейс
+- `results/run_topk1.json`, `results/run_topk3.json` — результаты двух прогонов
 
-1. **orders** — принимает заказ, сохраняет его в PostgreSQL и отправляет событие о новом заказе в Kafka.
-2. **notifications** — 소비т очередь Kafka, получает события о новых заказах и логирует информацию.
+## Модель GigaChat
+Название модели: **`GigaChat`** (задаётся через `GIGACHAT_MODEL`, по умолчанию `GigaChat`).
 
-Взаимодействие проверяется тестом по сценарию:
-**запись в БД → отправка сообщения в Kafka → чтение сообщения из Kafka**.
+## Переменные окружения
 
-## Структура репозитория
-```
-app/
-  models.py     # SQLAlchemy-модель Order (id, item_name, quantity)
-  db.py         # SQLAlchemy-движок и фабрика сессий
-  kafka.py      # производитель и консьюмер Kafka (с JSON-сериализацией)
-  orders.py     # сервис заказов: сохранение в БД + публикация в Kafka
-  notifications.py  # сервис уведомлений: чтение из Kafka + логирование
-tests/
-  conftest.py   # фикстуры Testcontainers (PostgreSQL, Kafka, сессия БД)
-  factories.py  # factory-boy-фабрика OrderFactory
-  test_order_flow.py  # сквозной интеграционный тест
-pyproject.toml  # зависимости и настройка pytest
-```
+GigaChat API требует аутентификации. `GIGACHAT_CREDENTIALS` — это `base64(client_id:client_secret)` из личного кабинета GigaChat (developers.sber.ru).
 
-## Требования
-- Docker Desktop / Docker Engine (для Testcontainers)
-- Python 3.12+
-- Установленные зависимости проекта
-
-## Инструкция по демонстрации работоспособности
-
-### 1. Установите Docker
-Убедитесь, что Docker установлен и запущен:
+### Linux / WSL
 ```bash
-docker --version
-docker compose version
+export GIGACHAT_CREDENTIALS="<base64 client_id:client_secret>"
+export GIGACHAT_SCOPE="GIGACHAT_API_PERS"
+export GIGACHAT_MODEL="GigaChat"
 ```
 
-### 2. Создайте и настройте виртуальное окружение
+### Windows (PowerShell, текущая сессия)
+```powershell
+$env:GIGACHAT_CREDENTIALS="<base64 client_id:client_secret>"
+$env:GIGACHAT_SCOPE="GIGACHAT_API_PERS"
+$env:GIGACHAT_MODEL="GigaChat"
+```
+
+### Windows (CMD, текущая сессия)
+```cmd
+set GIGACHAT_CREDENTIALS=<base64 client_id:client_secret>
+set GIGACHAT_SCOPE=GIGACHAT_API_PERS
+set GIGACHAT_MODEL=GigaChat
+```
+
+### Навсегда (Windows, один раз)
+```powershell
+setx GIGACHAT_CREDENTIALS "<base64 client_id:client_secret>"
+setx GIGACHAT_SCOPE "GIGACHAT_API_PERS"
+setx GIGACHAT_MODEL "GigaChat"
+```
+
+## Команда запуска
 ```bash
-python -m venv .venv
-.venv\Scripts\activate        # Windows
-# source .venv/bin/activate   # Linux / macOS
+pip install -r requirements.txt
+streamlit run app.py
 ```
 
-### 3. Установите зависимости
-```bash
-pip install --upgrade pip
-pip install -e .
-pip install ".[dev]"
-```
-Установленные пакеты: `sqlalchemy`, `psycopg2-binary`, `kafka-python-ng`, `pytest`, `factory-boy`, `testcontainers[postgres,kafka]`.
+## Как работает
+1. Вопрос ищется по фрагментам через BM25 (top_k выбирается в интерфейсе: 1 или 3).
+2. Найденные фрагменты + вопрос передаются в GigaChat. Модель отвечает только по фрагментам или сообщает о недостатке информации.
+3. Рассчитываются метрики:
+   - **Context Recall** — покрывают ли найденные фрагменты эталонный ответ (0–1).
+   - **Faithfulness** — подтверждается ли ответ ассистента найденными фрагментами (0–1).
+   - **LLM-as-a-judge** — балл 0/1/2 + объяснение одним предложением.
+4. Прогон выполняется дважды (top_k=1 и top_k=3), результаты сохраняются в JSON.
 
-### 4. Запустите тест
-Из корня репозитория:
-```bash
-pytest tests/test_order_flow.py -v
-```
-Тест поднимает изолированные контейнеры PostgreSQL и Kafka через Testcontainers (внешние локальные СУБД и брокер не требуются), создаёт тестовые данные через `factory-boy`, вызывает сервис `orders`, проверяет запись в БД, вызывает сервис `notifications`, читает сообщение из топика Kafka и сверяет его содержимое (`id`, `item_name`, `quantity`).
-
-Ожидаемый результат:
-```
-tests/test_order_flow.py::test_order_creation_and_notification_flow PASSED
-```
-
-### 5. Что проверяет тест
-- С помощью `OrderFactory.create_batch(3)` создаются 3 заказа и сохраняются в тестовую БД.
-- С помощью `OrderFactory.build()` формируется ещё один заказ и передаётся в `process_order` (сервис `orders`).
-- `process_order` сохраняет заказ в PostgreSQL и публикует событие в Kafka.
-- Тест проверяет, что запись появилась в БД с корректными полями.
-- Вызывается `consume_and_notify` (сервис `notifications`), которое читает сообщение из топика Kafka.
-- Тест проверяет, что сообщение содержит `id` и `item_name` отправленного заказа, а также что сервис `notifications` залогировал событие.
-
-Все тестовые сущности генерируются `factory-boy` (через `Faker`); хардкода заказов в тесте нет. Внешние сервисы не используются — всё разворачивается в Docker-контейнерах через Testcontainers.
-
-## Ограничения / примечания
-- При первом запуске Testcontainers скачивает образы `postgres:16-alpine` и `confluentinc/cp-kafka:7.6.1` (может занять несколько минут).
-- Тест использует `docker` через named pipe Docker Desktop; на Windows подключение к Kafka приводится к IPv4 `127.0.0.1`, так как Docker Desktop не пробрасывает порты на IPv6 `::1`.
-- Весь запуск теста занимает около 1,5–2 минуты (старт контейнеров + инициализация брокеров).
-
-## Исключаемые из коммита файлы
-См. `.gitignore`: `__pycache__`, `.venv`, `.pytest_cache`, `*.egg-info`, `.idea/`, `.vscode/`, `*.egg`, `*.whl`, `.DS_Store` и т.п.
+## Проверка
+На защите запускают один тест через веб-интерфейс при обоих значениях top_k, показывают сводку по 10 вопросам и объясняют полученные оценки. Ошибка при расчёте метрики отображается в интерфейсе.
