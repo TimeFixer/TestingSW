@@ -1,0 +1,252 @@
+[
+  {
+    "id": "q1",
+    "lab": 1,
+    "multi": false,
+    "question": "Что происходит при снятии суммы, превышающей баланс в банкомате?",
+    "reference": "Возникает ошибка 'Недостаточно средств', баланс не меняется.",
+    "top_k": 1,
+    "model": "GigaChat-3-Ultra",
+    "answer": "При попытке снять сумму, превышающую баланс, выбрасывается ошибка ValueError с сообщением 'Недостаточно средств', а баланс счёта не изменяется [lab1-atm].",
+    "answer_error": null,
+    "contexts": [
+      {
+        "id": "lab1-atm",
+        "source": "lab1 (master): app/logic.py, features/atm.feature",
+        "text": "Класс ATM имеет метод withdraw(amount). Если amount > balance, выбрасывается ValueError 'Недостаточно средств' и баланс не меняется. Иначе баланс уменьшается на amount."
+      }
+    ],
+    "context_recall": 1.0,
+    "context_recall_error": null,
+    "faithfulness": 1.0,
+    "faithfulness_error": null,
+    "judge_score": 2,
+    "judge_explanation": "Ответ ассистента полностью совпадает с эталонным по смыслу, корректно описывая возникновение ошибки 'Недостаточно средств' и неизменность баланса.",
+    "judge_error": null
+  },
+  {
+    "id": "q2",
+    "lab": 1,
+    "multi": false,
+    "question": "После скольких неудачных попыток входа аккаунт блокируется?",
+    "reference": "После 3 неудачных попыток аккаунт блокируется.",
+    "top_k": 1,
+    "model": "GigaChat-3-Ultra",
+    "answer": "Аккаунт блокируется после 3 неудачных попыток входа. [lab1-auth]",
+    "answer_error": null,
+    "contexts": [
+      {
+        "id": "lab1-auth",
+        "source": "lab1 (master): app/logic.py, features/auth.feature",
+        "text": "Класс UserAccount отслеживает failed_attempts. При неверном пароле счётчик увеличивается. Если failed_attempts >= 3, аккаунт блокируется (is_locked = True) и при следующей попытке входа ошибка 'Аккаунт заблокирован'."
+      }
+    ],
+    "context_recall": 1.0,
+    "context_recall_error": null,
+    "faithfulness": 1.0,
+    "faithfulness_error": null,
+    "judge_score": 2,
+    "judge_explanation": "Ответ ассистента полностью совпадает с эталонным ответом, предоставляя точную и исчерпывающую информацию.",
+    "judge_error": null
+  },
+  {
+    "id": "q3",
+    "lab": 1,
+    "multi": false,
+    "question": "Сколько молока требуется для приготовления капучино и что если его недостаточно?",
+    "reference": "Требуется 150 мл молока. Если меньше — ошибка 'Нехватка молока'.",
+    "top_k": 1,
+    "model": "GigaChat-3-Ultra",
+    "answer": "Для приготовления капучино требуется 150 мл молока. Если молока недостаточно (менее 150 мл), возникает ошибка «Нехватка молока» [lab1-coffee].",
+    "answer_error": null,
+    "contexts": [
+      {
+        "id": "lab1-coffee",
+        "source": "lab1 (master): app/logic.py, features/coffee.feature",
+        "text": "Класс CoffeeMachine метод make_cappuccino требует 150 мл молока. Если milk_ml < 150, ошибка 'Нехватка молока'. Иначе молоко уменьшается на 150 мл и возвращается 'Капучино готов'."
+      }
+    ],
+    "context_recall": 1.0,
+    "context_recall_error": null,
+    "faithfulness": 1.0,
+    "faithfulness_error": null,
+    "judge_score": 2,
+    "judge_explanation": "Ответ ассистента полностью совпадает с эталонным, указывая и требуемый объём молока (150 мл), и точное сообщение об ошибке при его нехватке.",
+    "judge_error": null
+  },
+  {
+    "id": "q4",
+    "lab": 2,
+    "multi": false,
+    "question": "Как сохраняется заказ в базе данных и отправляется в Kafka?",
+    "reference": "process_order добавляет заказ в сессию SQLAlchemy, коммитит, затем отправляет событие в Kafka через producer.send с flush().",
+    "top_k": 1,
+    "model": "GigaChat-3-Ultra",
+    "answer": "Заказ сохраняется в базе данных PostgreSQL с использованием SQLAlchemy сессии: сначала вызывается `session.add` для добавления объекта заказа, затем `commit` для фиксации транзакции и `refresh` для обновления объекта заказа данными из базы. После успешного сохранения в БД, событие отправляется в Kafka с помощью `producer.send` с таймаутом 10 секунд, после чего вызывается `producer.flush()` для гарантии отправки всех буферизированных сообщений [lab2-process_order].",
+    "answer_error": null,
+    "contexts": [
+      {
+        "id": "lab2-process_order",
+        "source": "lab2 (integration-testing): app/orders.py",
+        "text": "Функция process_order сохраняет заказ Order в PostgreSQL через SQLAlchemy сессию (session.add, commit, refresh), затем отправляет событие в Kafka через producer.send с таймаутом 10 сек и producer.flush()."
+      }
+    ],
+    "context_recall": 1.0,
+    "context_recall_error": null,
+    "faithfulness": 1.0,
+    "faithfulness_error": null,
+    "judge_score": 2,
+    "judge_explanation": "Ответ ассистента полностью соответствует эталонному, так как описывает сохранение заказа через session.add и commit, а затем отправку в Kafka через producer.send с flush(), что делает его верным и полным.",
+    "judge_error": null
+  },
+  {
+    "id": "q5",
+    "lab": 2,
+    "multi": false,
+    "question": "Для чего используется seek_to_beginning в консьюмере Kafka?",
+    "reference": "Чтобы читать с начала топика и не пропустить сообщения, отправленные до старта консьюмера.",
+    "top_k": 1,
+    "model": "GigaChat-3-Ultra",
+    "answer": "В предоставленных фрагментах отсутствует информация о методе `seek_to_beginning` и консьюмерах Kafka. [lab2-factory]",
+    "answer_error": null,
+    "contexts": [
+      {
+        "id": "lab2-factory",
+        "source": "lab2 (integration-testing): tests/factories.py",
+        "text": "OrderFactory на базе factory-boy генерирует тестовые заказы через Faker. В тесте используется OrderFactory.create_batch(3) для создания трёх заказов и OrderFactory.build() для нового без сохранения в БД."
+      }
+    ],
+    "context_recall": 0.0,
+    "context_recall_error": null,
+    "faithfulness": 1.0,
+    "faithfulness_error": null,
+    "judge_score": 0,
+    "judge_explanation": "Ответ ассистента отсутствует, так как он прямо заявляет об отсутствии информации по запрошенному вопросу.",
+    "judge_error": null
+  },
+  {
+    "id": "q6",
+    "lab": 2,
+    "multi": false,
+    "question": "Какие компоненты поднимаются через Testcontainers в интеграционном тесте?",
+    "reference": "PostgreSQL и Kafka (изолированные контейнеры, внешние СУБД не требуются).",
+    "top_k": 1,
+    "model": "GigaChat-3-Ultra",
+    "answer": "В интеграционном тесте через Testcontainers поднимаются изолированные контейнеры **PostgreSQL** и **Kafka**. Используются образы `postgres:16-alpine` и `confluentinc/cp-kafka:7.6.1` [lab2-testcontainers].",
+    "answer_error": null,
+    "contexts": [
+      {
+        "id": "lab2-testcontainers",
+        "source": "lab2 (integration-testing): tests/conftest.py, README.md",
+        "text": "Через Testcontainers поднимаются изолированные контейнеры PostgreSQL и Kafka. Внешние СУБД и брокер не требуются. Образы postgres:16-alpine и confluentinc/cp-kafka:7.6.1."
+      }
+    ],
+    "context_recall": 1.0,
+    "context_recall_error": null,
+    "faithfulness": 1.0,
+    "faithfulness_error": null,
+    "judge_score": 2,
+    "judge_explanation": "Ассистент полностью и верно перечислил компоненты PostgreSQL и Kafka, а также уточнил используемые образы, что делает ответ исчерпывающим.",
+    "judge_error": null
+  },
+  {
+    "id": "q7",
+    "lab": 3,
+    "multi": false,
+    "question": "Какие веса у задач в Locust-сценарии для блога?",
+    "reference": "Создание+чтение поста вес 1, GET /posts вес 5, GET /posts/1 вес 3.",
+    "top_k": 1,
+    "model": "GigaChat-3-Ultra",
+    "answer": "В предоставленном фрагменте нет информации о весах задач в Locust-сценарии для блога. [lab2-factory]",
+    "answer_error": null,
+    "contexts": [
+      {
+        "id": "lab2-factory",
+        "source": "lab2 (integration-testing): tests/factories.py",
+        "text": "OrderFactory на базе factory-boy генерирует тестовые заказы через Faker. В тесте используется OrderFactory.create_batch(3) для создания трёх заказов и OrderFactory.build() для нового без сохранения в БД."
+      }
+    ],
+    "context_recall": 0.0,
+    "context_recall_error": null,
+    "faithfulness": 1.0,
+    "faithfulness_error": null,
+    "judge_score": 0,
+    "judge_explanation": "Ответ ассистента неверно утверждает об отсутствии информации, тогда как в эталоне чётко указаны веса всех трёх задач, что является существенной ошибкой.",
+    "judge_error": null
+  },
+  {
+    "id": "q8",
+    "lab": 3,
+    "multi": true,
+    "question": "Какие искусственные задержки есть в Flask API и в каких эндпоинтах?",
+    "reference": "GET /posts/<id> задерживается на 0.1-0.3 сек, POST /posts — на 0.5-1.5 сек.",
+    "top_k": 1,
+    "model": "GigaChat-3-Ultra",
+    "answer": "Искусственные задержки в Flask API присутствуют в следующих эндпоинтах:\n- **GET /posts/<id>**: задержка 0.1–0.3 секунды.\n- **POST /posts**: задержка 0.5–1.5 секунды. [lab3-delays]",
+    "answer_error": null,
+    "contexts": [
+      {
+        "id": "lab3-delays",
+        "source": "lab3 (load-testing-locust-k6): app.py",
+        "text": "Искусственные задержки: GET /posts/<id> sleeping 0.1-0.3 сек, POST /posts sleeping 0.5-1.5 сек. Сервер Werkzeug однопоточный — обрабатывает запросы последовательно."
+      }
+    ],
+    "context_recall": 1.0,
+    "context_recall_error": null,
+    "faithfulness": 1.0,
+    "faithfulness_error": null,
+    "judge_score": 2,
+    "judge_explanation": "Ответ ассистента полностью совпадает с эталонным ответом, перечисляя оба эндпоинта и их соответствующие диапазоны задержек.",
+    "judge_error": null
+  },
+  {
+    "id": "q9",
+    "lab": 3,
+    "multi": true,
+    "question": "Почему при 50 VUs в k6 может не пройти порог p(95)<2000 для POST /posts?",
+    "reference": "POST задерживается до 1.5 сек, а Werkzeug однопоточный — запросы queue'ятся, время ответа растёт.",
+    "top_k": 1,
+    "model": "GigaChat-3-Ultra",
+    "answer": "На основе предоставленного фрагмента невозможно дать точный ответ, почему не проходит порог p(95)<2000 для POST /posts. Фрагмент описывает сценарий теста и пороговые значения, но не содержит результатов выполнения теста или анализа причин возможного превышения времени ответа.",
+    "answer_error": null,
+    "contexts": [
+      {
+        "id": "lab3-k6",
+        "source": "lab3 (load-testing-locust-k6): load_test.js",
+        "text": "k6-тест со стадиями: рост до 50 VUs за 1м, удержание 50 VUs 1м, спад до 0 за 30с. 90% итераций GET /posts, 10% POST /posts. Пороги: checks rate>0.99, p95 GET <500мс, p95 POST <2000мс."
+      }
+    ],
+    "context_recall": 0.0,
+    "context_recall_error": null,
+    "faithfulness": 1.0,
+    "faithfulness_error": null,
+    "judge_score": 0,
+    "judge_explanation": "Ответ ассистента неверен, так как он утверждает невозможность ответа из-за отсутствия данных, тогда как эталонный ответ предоставляет конкретную причину, основанную на задержке POST-запроса и однопоточности Werkzeug.",
+    "judge_error": null
+  },
+  {
+    "id": "q10",
+    "lab": 3,
+    "multi": false,
+    "question": "Что означает порог checks rate>0.99 в k6 и почему он эквивалентен менее 1% ошибок?",
+    "reference": "checks считает долю успешных проверок. rate>0.99 означает более 99% успешных, т.е. менее 1% ошибок.",
+    "top_k": 1,
+    "model": "GigaChat-3-Ultra",
+    "answer": "Порог `checks rate>0.99` в k6 означает, что тест считается успешным, если доля успешных проверок (checks) составляет более 99% от общего числа выполненных итераций. Проверки (checks) — это утверждения в скрипте, которые верифицируют корректность ответа сервера (например, что код ответа 200 OK).\n\nЭтот порог эквивалентен менее 1% ошибок, потому что доля успешных проверок и доля ошибок в сумме составляют 100%. Если успешных проверок должно быть строго больше 99% (rate > 0.99), то на долю ошибок остаётся строго меньше 1% (100% - 99% = 1%). Таким образом, условие `rate>0.99` допускает не более 0.999...% неудачных проверок, что и означает «менее 1% ошибок» [lab3-k6].",
+    "answer_error": null,
+    "contexts": [
+      {
+        "id": "lab3-k6",
+        "source": "lab3 (load-testing-locust-k6): load_test.js",
+        "text": "k6-тест со стадиями: рост до 50 VUs за 1м, удержание 50 VUs 1м, спад до 0 за 30с. 90% итераций GET /posts, 10% POST /posts. Пороги: checks rate>0.99, p95 GET <500мс, p95 POST <2000мс."
+      }
+    ],
+    "context_recall": 1.0,
+    "context_recall_error": null,
+    "faithfulness": 1.0,
+    "faithfulness_error": null,
+    "judge_score": 2,
+    "judge_explanation": "Ответ ассистента полностью верен и содержит исчерпывающее объяснение как самого порога, так и математической логики, почему он эквивалентен менее 1% ошибок.",
+    "judge_error": null
+  }
+]
