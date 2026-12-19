@@ -39,3 +39,6 @@ Thumbs.db
 
 # Local env
 .env
+
+historical_sales.csv
+sales_warehouse.db
